@@ -1,0 +1,31 @@
+name: Cookie Sync
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Playwright and system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes6 libxrandr2 libgbm1 libpango-1.0-0 libpangocairo-1.0-0 libgtk-3-0
+          python -m pip install --upgrade pip
+          pip install playwright playwright-stealth
+          playwright install --with-deps chromium
+
+      - name: Run cookie sync
+        run: |
+          chmod +x sync.sh
+          ./sync.sh

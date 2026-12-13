@@ -10,9 +10,17 @@ err(){ printf '%s %s ERROR: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$LOG_PREFIX"
 have_cmd(){ command -v "$1" >/dev/null 2>&1; }
 curl_get(){ curl -k -s -L --max-time 15 -A "$UA" -H "X-Requested-With: $APP_PKG" -H "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" "$@"; }
 extract_val(){ echo "$1" | grep -o "$2" | head -1 | sed -E "s/.*=//;s/[\"']//g;s/ //g"; }
+ensure_playwright(){
+  if python3 -c "import playwright" 2>/dev/null; then return 0; fi
+  log "installing playwright (first run)"
+  python3 -m pip install --quiet playwright playwright-stealth 2>/dev/null || pip install playwright playwright-stealth 2>/dev/null || true
+  python3 -c "import playwright" 2>/dev/null || { err "playwright install failed"; return 1; }
+  return 0
+}
 register_click_browser(){
   local url="$1"
   log "registering click via browser (Cloudflare bypass)"
+  ensure_playwright || return 1
   if ! have_cmd python3; then err "python3 not found; cannot run browser bypass"; return 1; fi
   python3 - "$url" << 'PYEOF'
 import sys, time
