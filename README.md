@@ -2,6 +2,7 @@
 
 Auto-refreshes and rotates the NetMirror session cookie on GitHub Actions. No Firebase. No Python. Just shell.
 
+[![GitHub Actions](https://img.shields.io/github/actions/workflow/status/s4nch1tt/netmirror-sync/sync.yml?label=sync)](https://github.com/s4nch1tt/netmirror-sync/actions)
 [![Shell](https://img.shields.io/badge/language-shell-black)](https://github.com/s4nch1tt/netmirror-sync)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
