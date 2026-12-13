@@ -1,5 +1,5 @@
 name: 'NetMirror Cookie Sync'
-description: 'Rotates the NetMirror bypass cookie and stores it in the repo'
+description: 'Rotates the NetMirror session cookie and stores it in the repo'
 branding:
   icon: 'refresh-cw'
   color: 'red'

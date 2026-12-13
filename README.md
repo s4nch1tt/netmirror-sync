@@ -1,16 +1,20 @@
-# NetMirror Cookie Sync
+# 🍪 NetMirror Cookie Sync
 
-Auto-fetches and rotates the NetMirror bypass cookie. No Firebase. No Python. Just shell.
+Auto-refreshes and rotates the NetMirror session cookie. No Firebase. No Python. Just shell.
 
 [![GitHub Actions](https://img.shields.io/github/actions/status/s4nch1tt/netmirror-sync?label=sync)](https://github.com/s4nch1tt/netmirror-sync/actions)
 [![Shell](https://img.shields.io/badge/language-shell-black)](https://github.com/s4nch1tt/netmirror-sync)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-## What it does
+## 🚀 What it does
 
-Hits net89.cc, pulls the ad verification hash, registers the click, polls `verify2.php` until `All Done`, grabs the `t_hash_t` cookie, validates it live, and saves it to `active_cookie.txt`. Commits and pushes the updated cookie back to the repo so the app can read it on cold start.
+1. Hits net89.cc and pulls the ad verification hash
+2. Registers the click and polls `verify2.php` until `All Done`
+3. Grabs the `t_hash_t` cookie and validates it live
+4. Saves it to `active_cookie.txt`
+5. Commits and pushes the updated cookie back to the repo
 
-## Files
+## 📁 Files
 
 | File | Purpose |
 |------|---------|
@@ -19,7 +23,7 @@ Hits net89.cc, pulls the ad verification hash, registers the click, polls `verif
 | `active_cookie.txt` | Latest valid cookie (created on first run) |
 | `.gitignore` | Keeps noise out of the repo |
 
-## Use as a composite action
+## ⚡ Use as a composite action
 
 ```yaml
 jobs:
@@ -32,14 +36,14 @@ jobs:
       - uses: ./
 ```
 
-## Run locally
+## 💻 Run locally
 
 ```bash
 chmod +x sync.sh
 ./sync.sh
 ```
 
-## Schedule every 6 hours
+## ⏰ Schedule every 6 hours
 
 Create `.github/workflows/sync.yml`:
 
@@ -60,12 +64,12 @@ jobs:
       - uses: ./
 ```
 
-## Notes
+## ✨ Notes
 
 - Runs on `ubuntu-latest` GitHub Actions runners
 - No Firebase, no external accounts, no browser automation
-- Cookie is stored in `active_cookie.txt` in the repo
+- Cookie stored in `active_cookie.txt` in the repo
 
 ---
 
-Maintained by s4nch1tt
+Maintained by s4nch1tt 🔧
