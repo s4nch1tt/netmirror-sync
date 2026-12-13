@@ -35,22 +35,7 @@ jobs:
 
       - name: Patch MainActivity (Cookie + Toast + Update Check)
         run: |
-          python3 -c "
-import re
-smali_path = 'apktool-out/smali_classes4/app/netmirror/netmirror/MainActivity.smali'
-with open(smali_path, 'r') as f:
-    content = f.read()
-# Add Toast after setSystemUiVisibility
-old = 'invoke-virtual {v0, v2}, Landroid/view/View;->setSystemUiVisibility(I)V'
-if old in content:
-    toast_block = chr(10) + chr(10) + '    const-string v2, \"Modded By Sanchit\"' + chr(10) + '    const/4 v3, 0x1' + chr(10) + '    invoke-static {p0, v2, v3}, Landroid/widget/Toast;->makeText(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast;' + chr(10) + '    move-result-object v1' + chr(10) + '    invoke-virtual {v1}, Landroid/widget/Toast;->show()V'
-    content = content.replace(old, old + toast_block, 1)
-    with open(smali_path, 'w') as f:
-        f.write(content)
-    print('Toast injected OK')
-else:
-    print('ERROR: Could not find Toast pattern')
-"
+          python3 .github/scripts/patch-smali.py
 
       - name: Build APK
         run: |
@@ -85,6 +70,8 @@ else:
 
             **Features:**
             - Modded By Sanchit (Toast on load)
+            - Active cookie auto-injected from GitHub
+            - GitHub release update checker
             - Same signing key - user data preserved on update
 
           files: Netmirror.apk
