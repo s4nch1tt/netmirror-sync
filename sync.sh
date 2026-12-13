@@ -8,7 +8,7 @@ LOG_PREFIX="[netmirror]"
 log(){ printf '%s %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$LOG_PREFIX" "$*"; }
 err(){ printf '%s %s ERROR: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$LOG_PREFIX" "$*" >&2; }
 have_cmd(){ command -v "$1" >/dev/null 2>&1; }
-curl_get(){ curl -k -s -L --max-time 15 -A "$UA" -H "X-Requested-With: $APP_PKG" -H "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" "$@"; }
+curl_get(){ curl -k -s -L --max-time 15 --compressed -A "$UA" -H "X-Requested-With: $APP_PKG" -H "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" "$@"; }
 extract_val(){ echo "$1" | grep -o "$2" | head -1 | sed -E "s/.*=//;s/[\"']//g;s/ //g"; }
 ensure_playwright(){
   if python3 -c "import playwright" 2>/dev/null; then return 0; fi
