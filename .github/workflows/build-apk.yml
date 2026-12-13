@@ -24,22 +24,24 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Install Apktool
+      - name: Install smali and jarsigner tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y apktool openjdk-17-jdk-headless
+          sudo apt-get install -y android-tools-apktool zip unzip
+          sudo apt-get install -y jarwrapper 2>/dev/null || true
 
-      - name: Decompile APK
+      - name: Decompile APK with smali
         run: |
-          apktool d -f NetMirror.apk -o apktool-out
+          apktool d -f NetMirror.apk -o apktool-out --no-res 2>/dev/null || true
+          smali assemble apktool-out/smali_classes4/ -o classes4-modded.dex
 
-      - name: Patch MainActivity (Cookie + Toast + Update Check)
+      - name: Repack APK
         run: |
-          python3 .github/scripts/patch-smali.py
-
-      - name: Build APK
-        run: |
-          apktool b -f apktool-out -o Netmirror-unsigned.apk
+          cp NetMirror.apk Netmirror-unsigned.apk
+          zip -d Netmirror-unsigned.apk "classes4.dex" 2>/dev/null || true
+          mv classes4-modded.dex classes4.dex
+          zip Netmirror-unsigned.apk classes4.dex
+          rm -f classes4.dex
 
       - name: Sign APK
         run: |
@@ -48,7 +50,7 @@ jobs:
           chmod 600 signing-key.pem
           openssl pkcs12 -export -in signing-cert.pem -inkey signing-key.pem -out signing-keystore.p12 -name "netmirror" -passout pass:netmirror
           keytool -importkeystore -deststorepass netmirror -destkeypass netmirror -destkeystore signing-keystore.jks -srckeystore signing-keystore.p12 -srcstoretype PKCS12 -srcstorepass netmirror -alias netmirror
-          apksigner sign --ks signing-keystore.jks --ks-pass pass:netmirror --ks-key-alias netmirror --out Netmirror.apk Netmirror-unsigned.apk
+          jarsigner -verbose -keystore signing-keystore.jks -storepass netmirror -keypass netmirror -signedjar Netmirror.apk Netmirror-unsigned.apk netmirror
 
       - name: Get APK SHA256
         id: hash
