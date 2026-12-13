@@ -76,7 +76,9 @@ sync_attempt(){
   log "cookie candidate obtained"
   check="$(curl_get -H "Cookie: $verified" "https://$DOMAIN/mobile/home?app=1")"
   if echo "$check" | grep -q "data-addhash" || [ "${#check}" -le 5000 ]; then err "cookie failed validation"; return 1; fi
-  printf '%s\n' "$verified" > "$COOKIE_FILE"
+  # URL-decode the cookie (%3A -> : etc.) matching original method
+  verified_decoded="$(python3 -c "import urllib.parse,sys; print(urllib.parse.unquote('$verified'))" 2>/dev/null || echo "$verified")"
+  printf '%s\n' "$verified_decoded" > "$COOKIE_FILE"
   log "cookie saved to $COOKIE_FILE"
   return 0
 }
