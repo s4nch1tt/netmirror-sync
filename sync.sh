@@ -9,11 +9,10 @@ log(){ printf '%s %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$LOG_PREFIX" "$*"; 
 err(){ printf '%s %s ERROR: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$LOG_PREFIX" "$*" >&2; }
 have_cmd(){ command -v "$1" >/dev/null 2>&1; }
 curl_get(){ curl -k -s -L --max-time 15 -A "$UA" -H "X-Requested-With: $APP_PKG" -H "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" "$@"; }
-curl_post(){ curl -k -s -L --max-time 15 -X POST -H "Content-Type: application/x-www-form-urlencoded" -H "X-Requested-With: XMLHttpRequest" -H "Referer: https://$DOMAIN/mobile/home?app=1" -A "$UA" -d "$2" "$1"; }
 extract_val(){ echo "$1" | grep -o "$2" | head -1 | sed -E "s/.*=//;s/[\"']//g;s/ //g"; }
 register_click_browser(){
   local url="$1"
-  log "starting browser-based click registration"
+  log "registering click via browser (Cloudflare bypass)"
   if ! have_cmd python3; then err "python3 not found; cannot run browser bypass"; return 1; fi
   python3 - "$url" << 'PYEOF'
 import sys, time
@@ -45,7 +44,7 @@ PYEOF
   if [ $rc -eq 0 ]; then log "browser click registration passed"; return 0; else err "browser click registration failed"; return 1; fi
 }
 sync_attempt(){
-  local html addhash vsite qury userver_url body verified i check
+  local html addhash vsite qury userver_url body verified i check cookie_line
   log "fetching home page"
   html="$(curl_get "https://$DOMAIN/mobile/home?app=1")" || { err "home page fetch failed"; return 1; }
   [ -z "$html" ] && { err "empty home page response"; return 1; }
@@ -54,14 +53,21 @@ sync_attempt(){
   log "extracted addhash"
   vsite="$(extract_val "$html" "var Vsite2 *= *[\"'][^\"']*[\"']")"; [ -z "$vsite" ] && vsite="userver"
   qury="$(extract_val "$html" "var Qury *= *[\"'][^\"']*[\"']")"; [ -z "$qury" ] && qury="ffr455"
+  log "endpoint config Vsite=$vsite Qury=$qury"
   userver_url="https://$vsite.$DOMAIN/?$qury=$addhash&a=y&t=$(date +%s)"
-  curl_get -H "Referer: https://$DOMAIN/" "$userver_url" >/dev/null 2>&1 || register_click_browser "$userver_url" || true
+  log "registering click with userver"
+  curl_get -H "Referer: https://$DOMAIN/" "$userver_url" >/dev/null 2>&1 || true
+  register_click_browser "$userver_url" || true
   verified=""
   for i in $(seq 1 25); do
-    body="$(curl_post "https://$DOMAIN/mobile/verify2.php" "verify=$addhash")"
+    body="$(curl -k -s -L --max-time 15 -D - -X POST -H "Content-Type: application/x-www-form-urlencoded" -H "X-Requested-With: XMLHttpRequest" -H "Referer: https://$DOMAIN/mobile/home?app=1" -A "$UA" -d "verify=$addhash" "https://$DOMAIN/mobile/verify2.php")"
     if echo "$body" | grep -q "All Done"; then
-      verified="$(echo "$body" | grep -oi 't_hash_t=[^; ]*' | head -1)"
-      [ -z "$verified" ] && verified="$(echo "$body" | grep -oi 'Set-Cookie: [^;]*' | head -1 | sed 's/Set-Cookie: //;s/;.*//')"
+      cookie_line="$(echo "$body" | grep -oi 'Set-Cookie: [^;]*' | head -1)"
+      if [ -n "$cookie_line" ]; then
+        verified="$(echo "$cookie_line" | sed 's/Set-Cookie: //;s/;.*//')"
+      else
+        verified="$(echo "$body" | grep -oi 't_hash_t=[^; ]*' | head -1)"
+      fi
       break
     fi
     sleep 2
