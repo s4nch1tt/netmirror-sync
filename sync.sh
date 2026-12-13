@@ -78,8 +78,14 @@ sync_attempt(){
   if echo "$check" | grep -q "data-addhash" || [ "${#check}" -le 5000 ]; then err "cookie failed validation"; return 1; fi
   # URL-decode the cookie (%3A -> : etc.) matching original method
   verified_decoded="$(python3 -c "import urllib.parse,sys; print(urllib.parse.unquote('$verified'))" 2>/dev/null || echo "$verified")"
-  printf '%s\n' "$verified_decoded" > "$COOKIE_FILE"
-  log "cookie saved to $COOKIE_FILE"
+  gen_time="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  exp_time="$(date -u -d '+4 hours' +%Y-%m-%dT%H:%M:%SZ)"
+  {
+    printf 'cookie=%s\n' "$verified_decoded"
+    printf 'cookie_gen_time=%s\n' "$gen_time"
+    printf 'cookie_expiry_time=%s\n' "$exp_time"
+  } > "$COOKIE_FILE"
+  log "cookie saved to $COOKIE_FILE (gen=$gen_time exp=$exp_time)"
   return 0
 }
 main(){
