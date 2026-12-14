@@ -1,0 +1,31 @@
+{
+  "name": "netmirror-cookie-sync",
+  "version": "1.0.0",
+  "description": "NetMirror cookie sync - auto-refreshes session cookie via GitHub Actions",
+  "repository": "https://github.com/s4nch1tt/netmirror-sync",
+  "license": "MIT",
+  "devDependencies": {
+    "@semantic-release/commit-analyzer": "^13.0.0",
+    "@semantic-release/github": "^11.0.0",
+    "@semantic-release/release-notes-generator": "^13.0.0",
+    "semantic-release": "^24.0.0"
+  },
+  "release": {
+    "branches": ["main"],
+    "plugins": [
+      "@semantic-release/commit-analyzer",
+      "@semantic-release/release-notes-generator",
+      [
+        "@semantic-release/github",
+        {
+          "assets": [
+            {
+              "path": "active_cookie.txt",
+              "label": "Active Cookie"
+            }
+          ]
+        }
+      ]
+    ]
+  }
+}

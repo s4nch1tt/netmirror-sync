@@ -1,10 +1,11 @@
 # 🍪 NetMirror Cookie Sync
 
-Auto-refreshes and rotates the NetMirror session cookie on GitHub Actions. No Firebase. No Python. Just shell.
+Auto-refreshes and rotates the NetMirror session cookie on GitHub Actions every 6 hours. No Firebase. No Python. Just shell.
 
 [![GitHub Actions](https://img.shields.io/github/actions/workflow/status/s4nch1tt/netmirror-sync/sync.yml?label=sync)](https://github.com/s4nch1tt/netmirror-sync/actions)
 [![Shell](https://img.shields.io/badge/language-shell-black)](https://github.com/s4nch1tt/netmirror-sync)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![semantic-release](https://img.shields.io/badge/%20%20%F0%9F%93%A6%F0%9F%9A%80-semantic--release-e10079.svg)](https://github.com/semantic-release/semantic-release)
 
 ## 🚀 What it does
 
@@ -21,9 +22,9 @@ Runs on GitHub Actions every 6 hours:
 | File | Purpose |
 |------|---------|
 | `sync.sh` | The sync script (bash) |
-| `action.yml` | GitHub composite action wrapper |
-| `active_cookie.txt` | Latest valid cookie (created on first run) |
-| `.github/workflows/sync.yml` | Scheduled GitHub Actions workflow |
+| `active_cookie.txt` | Latest valid cookie with gen/expiry times |
+| `.github/workflows/sync.yml` | Scheduled GitHub Actions workflow (every 6 hours) |
+| `.github/workflows/release.yml` | Semantic Release workflow |
 | `.gitignore` | Keeps noise out of the repo |
 
 ## ⚡ Use as a composite action
@@ -50,11 +51,22 @@ chmod +x sync.sh
 
 Triggered every 6 hours via `schedule` cron, or manually from the Actions tab with `workflow_dispatch`.
 
+## 📦 Release
+
+This repository uses [semantic-release](https://github.com/semantic-release/semantic-release) for automated versioning and releases. Commits following conventional commit format trigger automatic releases:
+
+| Commit Type | Version Bump |
+|-------------|-------------|
+| `feat:` | Minor |
+| `fix:` | Patch |
+| `BREAKING CHANGE:` | Major |
+
 ## ✨ Notes
 
 - Runs on GitHub Actions runners
 - No Firebase, no external accounts, no browser automation
 - Cookie stored in `active_cookie.txt` in the repo
+- Releases are automated via semantic-release
 
 ---
 

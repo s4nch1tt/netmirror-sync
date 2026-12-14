@@ -96,7 +96,7 @@ main(){
     if sync_attempt; then
       git config user.name "github-actions[bot]" 2>/dev/null || true
       git config user.email "github-actions[bot]@users.noreply.github.com" 2>/dev/null || true
-      git add "$COOKIE_FILE" && git commit -m "chore: sync netmirror cookie" && git push || log "commit/push skipped"
+      git add "$COOKIE_FILE" && git commit -m "feat: sync netmirror cookie" && git push || log "commit/push skipped"
       log "sync complete"
       return 0
     fi
