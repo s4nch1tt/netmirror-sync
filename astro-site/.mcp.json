@@ -1,9 +1,0 @@
-{
-  "mcpServers": {
-    "astro-docs": {
-      "name": "Astro Docs",
-      "url": "https://mcp.docs.astro.build/mcp",
-      "transport": "http"
-    }
-  }
-}
