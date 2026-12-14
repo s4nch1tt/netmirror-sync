@@ -39,9 +39,11 @@ jobs:
           if git diff --name-only HEAD~1 | grep -q "^active_cookie.txt$"; then
             COOKIE=$(grep '^cookie=' active_cookie.txt | cut -d= -f2)
             TAG="cookie-$(date +%Y%m%d-%H%M)"
+            GEN_TIME=$(grep '^cookie_gen_time=' active_cookie.txt | cut -d= -f2)
+            EXP_TIME=$(grep '^cookie_expiry_time=' active_cookie.txt | cut -d= -f2)
             gh release create "$TAG" active_cookie.txt \
               --title "Cookie Sync $(date -u +'%Y-%m-%d %H:%M UTC')" \
-              --notes "Auto-synced NetMirror cookie\n\nCookie: $cookie\nGenerated: $(date -u '+%Y-%m-%dT%H:%M:%SZ')\nExpires: $(grep '^cookie_expiry_time=' active_cookie.txt | cut -d= -f2)"
+              --notes "Auto-synced NetMirror cookie\n\nCookie: $COOKIE\nGenerated: $GEN_TIME\nExpires: $EXP_TIME"
           else
             echo "Cookie unchanged, skipping release"
           fi
