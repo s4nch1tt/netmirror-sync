@@ -78,14 +78,23 @@ sync_attempt(){
   if echo "$check" | grep -q "data-addhash" || [ "${#check}" -le 5000 ]; then err "cookie failed validation"; return 1; fi
   # URL-decode the cookie (%3A -> : etc.) matching original method
   verified_decoded="$(python3 -c "import urllib.parse,sys; print(urllib.parse.unquote('$verified'))" 2>/dev/null || echo "$verified")"
-  gen_time="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  exp_time="$(date -u -d '+4 hours' +%Y-%m-%dT%H:%M:%SZ)"
+  gen_time_utc="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  exp_time_utc="$(date -u -d '+4 hours' +%Y-%m-%dT%H:%M:%SZ)"
+  gen_time_ist="$(TZ='Asia/Kolkata' date +'%Y-%m-%d %H:%M:%S')"
+  exp_time_ist="$(TZ='Asia/Kolkata' date -d '+4 hours' +'%Y-%m-%d %H:%M:%S')"
+  now_utc="$(date -u +'%Y-%m-%d %H:%M:%S')"
+  now_ist="$(TZ='Asia/Kolkata' date +'%Y-%m-%d %H:%M:%S')"
+  remaining_min=$(( ($(date -d "$exp_time_utc" +%s) - $(date -u +%s)) / 60 ))
   {
     printf 'cookie=%s\n' "$verified_decoded"
-    printf 'cookie_gen_time=%s\n' "$gen_time"
-    printf 'cookie_expiry_time=%s\n' "$exp_time"
+    printf 'cookie_gen_time=%s\n' "$gen_time_utc"
+    printf 'cookie_expiry_time=%s\n' "$exp_time_utc"
+    printf '# Status: Cookie is still valid, not expired yet\n'
+    printf '# Current time (IST): %s\n' "$gen_time_ist"
+    printf '# Cookie expires (IST): %s\n' "$exp_time_ist"
+    printf '# Time remaining: ~%d minutes\n' "$remaining_min"
   } > "$COOKIE_FILE"
-  log "cookie saved to $COOKIE_FILE (gen=$gen_time exp=$exp_time)"
+  log "cookie saved to $COOKIE_FILE (gen=$gen_time_utc exp=$exp_time_utc)"
   return 0
 }
 main(){
