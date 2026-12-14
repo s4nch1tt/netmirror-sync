@@ -1,25 +1,47 @@
 #!/usr/bin/env bash
-set -uo pipefail
+set -euo pipefail
+
 DOMAIN="net89.cc"
 UA="Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 /OS.Gatu v3.0"
 APP_PKG="app.netmirror.netmirrornew"
 COOKIE_FILE="active_cookie.txt"
+MIN_REMAINING_MINUTES=30  # Refresh if less than 30 minutes remaining
+
 log(){ printf '[%s] %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*"; }
 err(){ printf '[%s] ERROR: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >&2; }
+
 have_cmd(){ command -v "$1" >/dev/null 2>&1; }
-curl_get(){ curl -k -s -L --max-time 15 --compressed -A "$UA" -H "X-Requested-With: $APP_PKG" -H "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" "$@"; }
-extract_val(){ echo "$1" | grep -o "$2" | head -1 | sed -E "s/.*=//;s/[\"']//g;s/ //g"; }
+
+curl_get(){
+  curl -k -s -L --max-time 15 --compressed \
+    -A "$UA" \
+    -H "X-Requested-With: $APP_PKG" \
+    -H "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" \
+    "$@"
+}
+
+extract_val(){
+  echo "$1" | grep -o "$2" | head -1 | sed -E "s/.*=//;s/[\"']//g;s/ //g"
+}
+
 ensure_playwright(){
-  python3 -c "import playwright" 2>/dev/null && return 0
+  if python3 -c "import playwright" 2>/dev/null; then
+    return 0
+  fi
   log "installing playwright"
   pip install playwright playwright-stealth 2>/dev/null || true
-  python3 -c "import playwright" 2>/dev/null || { err "playwright install failed"; return 1; }
+  python3 -c "import playwright" 2>/dev/null || {
+    err "playwright install failed"
+    return 1
+  }
   return 0
 }
+
 register_click_browser(){
   local url="$1"
   log "registering click via browser"
   ensure_playwright || return 1
+
   python3 - "$url" << 'PYEOF'
 import sys, time
 from playwright.sync_api import sync_playwright
@@ -46,22 +68,68 @@ with sync_playwright() as p:
     browser.close()
     sys.exit(1)
 PYEOF
-  [ $? -eq 0 ] && { log "browser click registration passed"; return 0; } || { err "browser click registration failed"; return 1; }
 }
+
+# Check if existing cookie is still valid (more than MIN_REMAINING_MINUTES left)
+check_existing_cookie(){
+  if [ ! -f "$COOKIE_FILE" ]; then
+    log "no existing cookie file, will perform full sync"
+    return 1
+  fi
+
+  local expiry_line
+  expiry_line=$(grep -E '^cookie_expiry_time=' "$COOKIE_FILE" 2>/dev/null || true)
+  if [ -z "$expiry_line" ]; then
+    err "no expiry found in cookie file, will re-sync"
+    return 1
+  fi
+
+  local expiry_str="${expiry_line#*=}"
+  local expiry_epoch
+  expiry_epoch=$(date -d "$expiry_time_utc" +%s 2>/dev/null || expiry_epoch=$(date -d "$expiry_line" +%s 2>/dev/null || echo 0))
+
+  if [ -z "$expiry_epoch" ] || [ "$expiry_epoch" -eq 0 ]; then
+    err "could not parse expiry time, will re-sync"
+    return 1
+  fi
+
+  local now_utc
+  now_utc=$(date -u +%s)
+  local remaining=$(( expiry_epoch - now_utc ))
+
+  if [ "$remaining" -gt "$((MIN_REMAINING_MINUTES * 60))" ]; then
+    log "cookie still valid with ${remaining} seconds remaining, skipping sync"
+    return 0
+  fi
+
+  log "cookie expires soon (${remaining} seconds remaining), will re-sync"
+  return 1
+}
+
 sync_attempt(){
   local html addhash vsite qury userver_url body verified i check
+
   log "fetching home page"
   html="$(curl_get "https://$DOMAIN/mobile/home?app=1")" || { err "home page fetch failed"; return 1; }
   [ -z "$html" ] && { err "empty home page response"; return 1; }
+
   addhash="$(extract_val "$html" 'data-addhash=["'"'"'][^"'"'"']*["'"'"']')"
   [ -z "$addhash" ] && { err "no addhash found"; return 1; }
   log "extracted addhash"
-  vsite="$(extract_val "$html" "var Vsite2 *= *[\"'][^\"']*[\"']")"; [ -z "$vsite" ] && vsite="userver"
-  qury="$(extract_val "$html" "var Qury *= *[\"'][^\"']*[\"']")"; [ -z "$qury" ] && qury="ffr455"
+
+  vsite="$(extract_val "$html" "var Vsite2 *= *[\"'][^\"']*[\"']")"
+  [ -z "$vsite" ] && vsite="userver"
+  qury="$(extract_val "$html" "var Qury *= *[\"'][^\"']*[\"']")"
+  [ -z "$qury" ] && qury="ffr455"
   log "Vsite=$vsite Qury=$qury"
+
   userver_url="https://$vsite.$DOMAIN/?$qury=$addhash&a=y&t=$(date +%s)"
+  log "registering click via browser"
   curl_get -H "Referer: https://$DOMAIN/" "$userver_url" >/dev/null 2>&1 || true
-  register_click_browser "$userver_url" || true
+  register_click_browser "$userver_url" || {
+    err "browser click registration failed, proceeding anyway"
+  }
+
   verified=""
   for i in $(seq 1 25); do
     body="$(curl -k -s -L --max-time 15 -D - --compressed -X POST -H "Content-Type: application/x-www-form-urlencoded" -H "X-Requested-With: XMLHttpRequest" -H "Referer: https://$DOMAIN/mobile/home?app=1" -A "$UA" -d "verify=$addhash" "https://$DOMAIN/mobile/verify2.php")"
@@ -72,11 +140,16 @@ sync_attempt(){
     fi
     sleep 2
   done
-  [ -z "$verified" ] && { err "cookie not obtained"; return 1; }
+
+  [ -z "$verified" ] && { err "cookie not obtained after 25 polls"; return 1; }
   log "cookie candidate obtained"
+
   check="$(curl_get -H "Cookie: $verified" "https://$DOMAIN/mobile/home?app=1")"
-  if echo "$check" | grep -q "data-addhash" || [ "${#check}" -le 5000 ]; then err "cookie failed validation"; return 1; fi
-  # URL-decode the cookie (%3A -> : etc.) matching original method
+  if echo "$check" | grep -q "data-addhash" || [ "${#check}" -le 5000 ]; then
+    err "cookie failed live validation"
+    return 1
+  fi
+
   verified_decoded="$(python3 -c "import urllib.parse,sys; print(urllib.parse.unquote('$verified'))" 2>/dev/null || echo "$verified")"
   gen_time_utc="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   exp_time_utc="$(date -u -d '+4 hours' +%Y-%m-%dT%H:%M:%SZ)"
@@ -85,6 +158,7 @@ sync_attempt(){
   now_utc="$(date -u +'%Y-%m-%d %H:%M:%S')"
   now_ist="$(TZ='Asia/Kolkata' date +'%Y-%m-%d %H:%M:%S')"
   remaining_min=$(( ($(date -d "$exp_time_utc" +%s) - $(date -u +%s)) / 60 ))
+
   {
     printf 'cookie=%s\n' "$verified_decoded"
     printf 'cookie_gen_time=%s\n' "$gen_time_utc"
@@ -94,25 +168,47 @@ sync_attempt(){
     printf '# Cookie expires (IST): %s\n' "$exp_time_ist"
     printf '# Time remaining: ~%d minutes\n' "$remaining_min"
   } > "$COOKIE_FILE"
+
   log "cookie saved to $COOKIE_FILE (gen=$gen_time_utc exp=$exp_time_utc)"
   return 0
 }
+
 main(){
   log "sync starting domain=$DOMAIN"
+
+  # Check if existing cookie is still valid
+  if check_existing_cookie; then
+    log "cookie is still valid, skipping sync"
+    return 0
+  fi
+
   local attempt max_attempts=3
   for attempt in $(seq 1 "$max_attempts"); do
     log "attempt $attempt/$max_attempts"
     if sync_attempt; then
       git config user.name "github-actions[bot]" 2>/dev/null || true
       git config user.email "github-actions[bot]@users.noreply.github.com" 2>/dev/null || true
-      git add "$COOKIE_FILE" && git commit -m "feat: sync netmirror cookie" && git push || log "commit/push skipped"
-      log "sync complete"
+
+      git add "$COOKIE_FILE"
+      if ! git commit -m "chore: sync netmirror cookie" 2>&1; then
+        err "git commit failed (no changes or other error)"
+        return 0
+      fi
+
+      if ! git push; then
+        err "git push failed - cookie not persisted!"
+        return 1
+      fi
+
+      log "sync complete - cookie saved and pushed"
       return 0
     fi
     err "attempt $attempt failed"
-    [ "$attempt" -lt "$max_attempts" ] && sleep 5
+    [ "$attempt" -lt "$max_attempts" ] && sleep 10
   done
+
   err "all attempts failed"
   return 1
 }
+
 main "$@"
