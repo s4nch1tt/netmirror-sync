@@ -84,12 +84,12 @@ check_existing_cookie(){
     return 1
   fi
 
-  local expiry_str="${expiry_line#*=}"
+  local expiry_value="${expiry_line#*=}"
   local expiry_epoch
-  expiry_epoch=$(date -d "$expiry_time_utc" +%s 2>/dev/null || expiry_epoch=$(date -d "$expiry_line" +%s 2>/dev/null || echo 0))
+  expiry_epoch=$(date -d "$expiry_value" +%s 2>/dev/null || echo 0)
 
   if [ -z "$expiry_epoch" ] || [ "$expiry_epoch" -eq 0 ]; then
-    err "could not parse expiry time, will re-sync"
+    err "could not parse expiry timestamp, will re-sync"
     return 1
   fi
 
@@ -190,9 +190,16 @@ main(){
       git config user.email "github-actions[bot]@users.noreply.github.com" 2>/dev/null || true
 
       git add "$COOKIE_FILE"
-      if ! git commit -m "chore: sync netmirror cookie" 2>&1; then
-        err "git commit failed (no changes or other error)"
+
+      # Check if there are changes to commit
+      if git diff --cached --quiet; then
+        log "no changes to commit, cookie already up to date"
         return 0
+      fi
+
+      if ! git commit -m "chore: sync netmirror cookie" 2>&1; then
+        err "git commit failed"
+        return 1
       fi
 
       if ! git push; then

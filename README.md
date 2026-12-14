@@ -1,16 +1,18 @@
 # NetMirror Cookie Sync
 
-Auto-refreshes and rotates the NetMirror session cookie on GitHub Actions every 5 minutes. No Firebase. No Python. Just shell.
+Auto-refreshes and rotates the NetMirror session cookie on GitHub Actions every 5 minutes.
 
 ## What it does
 
 Runs on GitHub Actions every 5 minutes:
 
-1. Checks if existing cookie is still valid (more than 30 minutes remaining)
-2. If cookie needs refresh: hits net89.cc and pulls the ad verification hash
-3. Registers the click and polls `verify2.php` until `All Done`
-4. Grabs the `t_hash_t` cookie and validates it live
-5. Saves it to `active_cookie.txt` and pushes back to the repo
+1. Checks if the existing cookie is still valid (more than 30 minutes remaining)
+2. If cookie needs refresh: fetches the ad verification hash
+3. Registers the click via browser automation (Playwright)
+4. Polls `verify2.php` until `All Done`
+5. Grabs the `t_hash_t` cookie and validates it live
+6. Saves it to `active_cookie.txt` and pushes back to the repo
+7. Creates a GitHub Release with `active_cookie.txt` as a downloadable asset
 
 ## Files
 
