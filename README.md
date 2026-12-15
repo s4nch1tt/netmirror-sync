@@ -175,9 +175,11 @@ cookie_expiry_time=2026-12-15T16:51:01Z
 
 | Release | Tag | Cookie | Generated (IST) | Expires (IST) | Download |
 |---------|-----|--------|-----------------|---------------|----------|
-| Latest | N/A | `N/A` | N/A | N/A | [Download](#) |
+| Latest | N/A | `N/A` | N/A | N/A | [Download](${latest_download:-#}) |
 
 [View All Releases](https://github.com/s4nch1tt/netmirror-sync/releases)
+
+---
 
 <!-- RELEASES_END -->
 
