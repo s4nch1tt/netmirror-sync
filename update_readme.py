@@ -7,22 +7,24 @@ def run(cmd):
     r = subprocess.run(cmd, capture_output=True, text=True)
     return r.stdout.strip()
 
-# Get latest release info
+# Get latest release tag and download URL from API
 tag = run(['gh', 'api', 'repos/s4nch1tt/netmirror-sync/releases/latest', '--jq', '.tag_name', '-r']) or 'N/A'
 download = run(['gh', 'api', 'repos/s4nch1tt/netmirror-sync/releases/latest', '--jq', '.assets[0].browser_download_url', '-r']) or '#'
-body = run(['gh', 'api', 'repos/s4nch1tt/netmirror-sync/releases/latest', '--jq', '.body', '-r']) or ''
 
-# Replace literal \n with actual newlines
-body = body.replace('\\n', '\n')
-
-# Extract fields from body
-cookie_m = re.search(r'^Cookie:\s*(.+)$', body, re.MULTILINE)
-gen_m = re.search(r'^Generated:\s*(.+)$', body, re.MULTILINE)
-exp_m = re.search(r'^Expires:\s*(.+)$', body, re.MULTILINE)
-
-cookie_val = cookie_m.group(1).strip() if cookie_m else 'N/A'
-gen_val = gen_m.group(1).strip() if gen_m else 'N/A'
-exp_val = exp_m.group(1).strip() if exp_m else 'N/A'
+# Read cookie info from active_cookie.txt
+cookie_val = 'N/A'
+gen_val = 'N/A'
+exp_val = 'N/A'
+if os.path.exists('active_cookie.txt'):
+    with open('active_cookie.txt', 'r') as f:
+        for line in f:
+            line = line.strip()
+            if line.startswith('cookie='):
+                cookie_val = line.split('=', 1)[1]
+            elif line.startswith('cookie_gen_time='):
+                gen_val = line.split('=', 1)[1]
+            elif line.startswith('cookie_expiry_time='):
+                exp_val = line.split('=', 1)[1]
 
 # Convert times to IST
 ist = timezone(timedelta(hours=5, minutes=30))
