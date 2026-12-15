@@ -64,3 +64,10 @@ jobs:
           TAG=$(git tag --list 'cookie-*' | sort -V -r | head -1 || echo "N/A")
           DOWNLOAD="https://github.com/s4nch1tt/netmirror-sync/releases/download/${TAG}/active_cookie.txt"
           python3 update_readme.py "$TAG" "$DOWNLOAD"
+          git config user.name "github-actions[bot]" 2>/dev/null || true
+          git config user.email "github-actions[bot]@users.noreply.github.com" 2>/dev/null || true
+          git add README.md
+          if ! git diff --cached --quiet; then
+            git commit -m "docs: update README releases section" 2>/dev/null || true
+            git push 2>/dev/null || true
+          fi
