@@ -45,12 +45,22 @@ register_click_browser(){
   python3 - "$url" << 'PYEOF'
 import sys, time
 from playwright.sync_api import sync_playwright
+try:
+    from playwright_stealth import Stealth
+    HAS_STEALTH = True
+except Exception:
+    HAS_STEALTH = False
 url = sys.argv[1]
 ua = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 /OS.Gatu v3.0"
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True, args=["--no-sandbox","--disable-setuid-sandbox","--disable-dev-shm-usage","--disable-blink-features=AutomationControlled"])
     context = browser.new_context(user_agent=ua)
     page = context.new_page()
+    if HAS_STEALTH:
+        try:
+            Stealth().apply_stealth_sync(page)
+        except Exception:
+            pass
     try:
         page.goto(url, wait_until="commit", timeout=15000)
     except Exception:
