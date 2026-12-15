@@ -171,16 +171,14 @@ cookie_expiry_time=2026-12-15T16:51:01Z
 <!-- COOKIE_STATUS_START -->
 ## 📊 Current Cookie Status
 
-> 🔄 **Auto-updates every 30 minutes** when the sync workflow runs
-
 | Field | Value |
 |-------|-------|
-| 🕒 Last Sync (IST) | Updating... |
-| 🍪 Cookie Generated (IST) | Updating... |
-| ⏰ Cookie Expires (IST) | Updating... |
-| 🔄 Next Auto-Refresh (IST) | Updating... |
-| ⏳ Time Remaining | Updating... |
-| ✅ Status | Updating... |
+| 🕒 Last Sync (IST) | 2026-12-15 20:08:44 IST |
+| 🍪 Cookie Generated (IST) | 2026-12-15 18:21:01 IST |
+| ⏰ Cookie Expires (IST) | 2026-12-15 22:21:01 IST |
+| 🔄 Next Auto-Refresh (IST) | 2026-12-15 21:51:01 IST |
+| ⏳ Time Remaining | ~132 minutes |
+| ✅ Status | Valid |
 
 <!-- COOKIE_STATUS_END -->
 
