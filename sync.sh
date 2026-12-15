@@ -205,6 +205,8 @@ update_readme(){
     if command -v gh >/dev/null 2>&1; then
       BODY=$(gh api repos/s4nch1tt/netmirror-sync/releases/latest --jq '.body' -r 2>/dev/null || echo "")
       if [ -n "$BODY" ]; then
+        # Replace literal \n with actual newlines
+        BODY=$(echo "$BODY" | sed 's/\\n/\n/g')
         LATEST_COOKIE=$(echo "$BODY" | grep '^Cookie:' | sed 's/^Cookie:\s*//' | tr -d '\r' || echo "N/A")
         LATEST_GEN=$(echo "$BODY" | grep '^Generated:' | sed 's/^Generated:\s*//' | tr -d '\r' || echo "N/A")
         LATEST_EXP=$(echo "$BODY" | grep '^Expires:' | sed 's/^Expires:\s*//' | tr -d '\r' || echo "N/A")
