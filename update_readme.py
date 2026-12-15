@@ -17,6 +17,9 @@ if os.path.exists('active_cookie.txt'):
             line = line.strip()
             if line.startswith('cookie='):
                 cookie_val = line[len('cookie='):]
+                # Strip t_hash_t= prefix if present
+                if cookie_val.startswith('t_hash_t='):
+                    cookie_val = cookie_val[len('t_hash_t='):]
             elif line.startswith('cookie_gen_time='):
                 gen_val = line[len('cookie_gen_time='):]
             elif line.startswith('cookie_expiry_time='):

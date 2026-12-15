@@ -175,7 +175,7 @@ cookie_expiry_time=2026-12-15T16:51:01Z
 
 | Release | Tag | Cookie | Generated (IST) | Expires (IST) | Download |
 |---------|-----|--------|-----------------|---------------|----------|
-| Latest | N/A | `N/A` | N/A | N/A | [Download](#) |
+| Latest | cookie-20261215-1818 | `df632fbe1789fc1ebf3a9bae8403e2c4::c369c213e5adc52a05ce34028d6991c5::1797352581::su::m` | 2026-12-15 22:06:22 IST | 2026-12-16 02:06:22 IST | [Download](https://github.com/s4nch1tt/netmirror-sync/releases/download/cookie-20261215-1818/active_cookie.txt) |
 
 [View All Releases](https://github.com/s4nch1tt/netmirror-sync/releases)
 
