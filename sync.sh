@@ -239,7 +239,7 @@ except:
 
 | Release | Tag | Cookie | Generated (IST) | Expires (IST) | Download |
 |---------|-----|--------|-----------------|---------------|----------|
-| Latest | ${latest_tag:-N/A} | \`${latest_cookie:-N/A}\` | ${gen_time_ist} | ${exp_time_ist} | [Download](\${latest_download:-#}) |
+| Latest | ${latest_tag:-N/A} | \`${latest_cookie:-N/A}\` | ${gen_time_ist} | ${exp_time_ist} | [Download](${latest_download:-#}) |
 
 [View All Releases](https://github.com/s4nch1tt/netmirror-sync/releases)
 
