@@ -47,9 +47,9 @@ section = f'''## 🚀 Latest Releases
 
 > 📦 Auto-updated when a new cookie is synced
 
-| Release | Tag | Cookie | Generated (IST) | Expires (IST) | Download |
-|---------|-----|--------|-----------------|---------------|----------|
-| Latest | {tag} | `{cookie_val}` | {gen_ist} | {exp_ist} | [Download]({download}) |
+| Release | Tag | Generated (IST) | Expires (IST) | Download |
+|---------|-----|-----------------|---------------|----------|
+| Latest | {tag} | {gen_ist} | {exp_ist} | [Download]({download}) |
 
 [View All Releases](https://github.com/s4nch1tt/netmirror-sync/releases)
 
