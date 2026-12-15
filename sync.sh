@@ -259,7 +259,7 @@ EOF
 
 main(){
   # Handle update-readme-only mode (called from workflow after release creation)
-  if [ "$1" = "update-readme-only" ]; then
+  if [ "${1:-}" = "update-readme-only" ]; then
     update_readme
     git add README.md 2>/dev/null || true
     if ! git diff --cached --quiet 2>/dev/null; then
