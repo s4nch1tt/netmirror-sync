@@ -198,29 +198,22 @@ update_readme(){
     latest_created=$(echo "$release_info" | grep '"published_at"' | head -1 | sed -E 's/.*"published_at": *"?([^,"]*)"?.*/\1/')
     latest_download=$(echo "$release_info" | grep '"browser_download_url"' | head -1 | sed -E 's/.*"browser_download_url": *"?([^,"]*)"?.*/\1/')
 
-    # Extract cookie info from release notes (body)
-    local release_body
-    release_body=$(echo "$release_info" | python3 -c "
-import sys, json, re
-try:
-    data = json.load(sys.stdin)
-    body = data.get('body', '')
-    # Normalize: replace literal \\\\n with actual newlines
-    body = body.replace('\\\\\\\\n', '\n')
-    cookie = re.search(r'Cookie:\\s*([^\\n]+)', body)
-    gen = re.search(r'Generated:\\s*([^\\n]+)', body)
-    exp = re.search(r'Expires:\\s*([^\\n]+)', body)
-    c = cookie.group(1).strip() if cookie else 'N/A'
-    g = gen.group(1).strip() if gen else 'N/A'
-    e = exp.group(1).strip() if exp else 'N/A'
-    print(f'{c}|{g}|{e}')
-except:
-    print('N/A|N/A|N/A')
-" 2>/dev/null)
+    # Extract cookie info from release notes body using gh --jq
+    LATEST_COOKIE=""
+    LATEST_GEN=""
+    LATEST_EXP=""
+    if command -v gh >/dev/null 2>&1; then
+      BODY=$(gh api repos/s4nch1tt/netmirror-sync/releases/latest --jq '.body' -r 2>/dev/null || echo "")
+      if [ -n "$BODY" ]; then
+        LATEST_COOKIE=$(echo "$BODY" | grep '^Cookie:' | sed 's/^Cookie:\s*//' | tr -d '\r' || echo "N/A")
+        LATEST_GEN=$(echo "$BODY" | grep '^Generated:' | sed 's/^Generated:\s*//' | tr -d '\r' || echo "N/A")
+        LATEST_EXP=$(echo "$BODY" | grep '^Expires:' | sed 's/^Expires:\s*//' | tr -d '\r' || echo "N/A")
+      fi
+    fi
 
-    latest_cookie=$(echo "$release_body" | cut -d'|' -f1)
-    latest_gen=$(echo "$release_body" | cut -d'|' -f2)
-    latest_exp=$(echo "$release_body" | cut -d'|' -f3)
+    latest_cookie="$LATEST_COOKIE"
+    latest_gen="$LATEST_GEN"
+    latest_exp="$LATEST_EXP"
   fi
 
   # Convert times to IST
