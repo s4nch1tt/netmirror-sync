@@ -168,19 +168,18 @@ cookie_expiry_time=2026-12-15T16:51:01Z
 
 ---
 
-<!-- COOKIE_STATUS_START -->
-## 📊 Current Cookie Status
+<!-- RELEASES_START -->
+## 🚀 Latest Releases
 
-| Field | Value |
-|-------|-------|
-| 🕒 Last Sync (IST) | 2026-12-15 20:08:44 IST |
-| 🍪 Cookie Generated (IST) | 2026-12-15 18:21:01 IST |
-| ⏰ Cookie Expires (IST) | 2026-12-15 22:21:01 IST |
-| 🔄 Next Auto-Refresh (IST) | 2026-12-15 21:51:01 IST |
-| ⏳ Time Remaining | ~132 minutes |
-| ✅ Status | Valid |
+> 📦 Auto-updated when a new cookie is synced
 
-<!-- COOKIE_STATUS_END -->
+| Release | Tag | Cookie | Generated (IST) | Expires (IST) | Download |
+|---------|-----|--------|-----------------|---------------|----------|
+| Latest | N/A | `N/A` | N/A | N/A | [Download](#) |
+
+[View All Releases](https://github.com/s4nch1tt/netmirror-sync/releases)
+
+<!-- RELEASES_END -->
 
 ---
 

@@ -184,64 +184,74 @@ sync_attempt(){
 }
 
 update_readme(){
-  if [ ! -f "$COOKIE_FILE" ]; then
-    return 0
+  # Fetch latest release info from GitHub API
+  local release_info=""
+  local latest_tag latest_name latest_created latest_cookie latest_gen latest_exp latest_download
+
+  if command -v gh >/dev/null 2>&1; then
+    release_info=$(gh api repos/s4nch1tt/netmirror-sync/releases/latest 2>/dev/null || echo "")
   fi
 
-  local gen_time_utc
-  gen_time_utc=$(grep '^cookie_gen_time=' "$COOKIE_FILE" 2>/dev/null | cut -d= -f2)
-  local exp_time_utc
-  exp_time_utc=$(grep '^cookie_expiry_time=' "$COOKIE_FILE" 2>/dev/null | cut -d= -f2)
+  if [ -n "$release_info" ]; then
+    latest_tag=$(echo "$release_info" | grep '"tag_name"' | head -1 | sed -E 's/.*"tag_name": *"?([^,"]*)"?.*/\1/')
+    latest_name=$(echo "$release_info" | grep '"name"' | head -1 | sed -E 's/.*"name": *"?([^,"]*)"?.*/\1/')
+    latest_created=$(echo "$release_info" | grep '"published_at"' | head -1 | sed -E 's/.*"published_at": *"?([^,"]*)"?.*/\1/')
+    latest_download=$(echo "$release_info" | grep '"browser_download_url"' | head -1 | sed -E 's/.*"browser_download_url": *"?([^,"]*)"?.*/\1/')
 
-  if [ -z "$gen_time_utc" ] || [ -z "$exp_time_utc" ]; then
-    return 0
+    # Extract cookie info from release notes (body)
+    local release_body
+    release_body=$(echo "$release_info" | python3 -c "
+import sys, json, re
+try:
+    data = json.load(sys.stdin)
+    body = data.get('body', '')
+    # Extract cookie, generated, expires from notes
+    cookie = re.search(r'Cookie:\s*([^\n]+)', body)
+    gen = re.search(r'Generated:\s*([^\n]+)', body)
+    exp = re.search(r'Expires:\s*([^\n]+)', body)
+    print(f'{cookie.group(1) if cookie else \"N/A\"}|{gen.group(1) if gen else \"N/A\"}|{exp.group(1) if exp else \"N/A\"}')
+except:
+    print('N/A|N/A|N/A')
+" 2>/dev/null)
+
+    latest_cookie=$(echo "$release_body" | cut -d'|' -f1)
+    latest_gen=$(echo "$release_body" | cut -d'|' -f2)
+    latest_exp=$(echo "$release_body" | cut -d'|' -f3)
   fi
 
-  local gen_time_ist exp_time_ist now_ist
-  gen_time_ist=$(TZ='Asia/Kolkata' date -d "$gen_time_utc" +'%Y-%m-%d %H:%M:%S IST')
-  exp_time_ist=$(TZ='Asia/Kolkata' date -d "$exp_time_utc" +'%Y-%m-%d %H:%M:%S IST')
-  now_ist=$(TZ='Asia/Kolkata' date +'%Y-%m-%d %H:%M:%S IST')
-
-  # Next auto-refresh time = expiry - 30 minutes
-  local exp_epoch refresh_epoch refresh_time_ist
-  exp_epoch=$(date -d "$exp_time_utc" +%s 2>/dev/null || echo 0)
-  refresh_epoch=$((exp_epoch - 1800))
-  refresh_time_ist=$(TZ='Asia/Kolkata' date -d "@$refresh_epoch" +'%Y-%m-%d %H:%M:%S IST' 2>/dev/null)
-
-  # Time remaining
-  local now_epoch remaining remaining_min
-  now_epoch=$(date -u +%s)
-  remaining=$((exp_epoch - now_epoch))
-  remaining_min=$((remaining / 60))
-
-  # Status
-  local status="Valid"
-  if [ "$remaining" -le 0 ]; then
-    status="Expired"
-  elif [ "$remaining" -le 1800 ]; then
-    status="Expiring Soon"
+  # Convert times to IST
+  local gen_time_ist="N/A" exp_time_ist="N/A" created_ist="N/A"
+  if [ "$latest_gen" != "N/A" ] && [ -n "$latest_gen" ]; then
+    gen_time_ist=$(TZ='Asia/Kolkata' date -d "$latest_gen" +'%Y-%m-%d %H:%M:%S IST' 2>/dev/null || echo "N/A")
+  fi
+  if [ "$latest_exp" != "N/A" ] && [ -n "$latest_exp" ]; then
+    exp_time_ist=$(TZ='Asia/Kolkata' date -d "$latest_exp" +'%Y-%m-%d %H:%M:%S IST' 2>/dev/null || echo "N/A")
+  fi
+  if [ -n "$latest_created" ]; then
+    created_ist=$(TZ='Asia/Kolkata' date -d "$latest_created" +'%Y-%m-%d %H:%M:%S IST' 2>/dev/null || echo "N/A")
   fi
 
-  # Build README section
-  cat > /tmp/cookie_status.txt << EOF
-## 📊 Current Cookie Status
+  # Build Releases section
+  cat > /tmp/release_status.txt << EOF
+## 🚀 Latest Releases
 
-| Field | Value |
-|-------|-------|
-| 🕒 Last Sync (IST) | $now_ist |
-| 🍪 Cookie Generated (IST) | $gen_time_ist |
-| ⏰ Cookie Expires (IST) | $exp_time_ist |
-| 🔄 Next Auto-Refresh (IST) | $refresh_time_ist |
-| ⏳ Time Remaining | ~$remaining_min minutes |
-| ✅ Status | $status |
+> 📦 Auto-updated when a new cookie is synced
+
+| Release | Tag | Cookie | Generated (IST) | Expires (IST) | Download |
+|---------|-----|--------|-----------------|---------------|----------|
+| Latest | ${latest_tag:-N/A} | \`${latest_cookie:-N/A}\` | ${gen_time_ist} | ${exp_time_ist} | [Download](\${latest_download:-#}) |
+
+[View All Releases](https://github.com/s4nch1tt/netmirror-sync/releases)
+
+---
 
 EOF
 
   # Replace section between markers in README.md
-  if grep -q "<!-- COOKIE_STATUS_START -->" README.md 2>/dev/null; then
+  if grep -q "<!-- RELEASES_START -->" README.md 2>/dev/null; then
     awk '
-    /<!-- COOKIE_STATUS_START -->/ { print; system("cat /tmp/cookie_status.txt"); skip=1; next }
-    /<!-- COOKIE_STATUS_END -->/ { skip=0; print; next }
+    /<!-- RELEASES_START -->/ { print; system("cat /tmp/release_status.txt"); skip=1; next }
+    /<!-- RELEASES_END -->/ { skip=0; print; next }
     skip==0 { print }
     ' README.md > /tmp/README_new.md && mv /tmp/README_new.md README.md
   fi

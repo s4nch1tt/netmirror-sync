@@ -32,7 +32,6 @@ jobs:
           ./sync.sh
 
       - name: Create GitHub Release with cookie
-        if: github.event_name != 'schedule' || github.ref_name == github.repository.default_branch
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
