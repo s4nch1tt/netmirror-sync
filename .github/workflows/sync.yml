@@ -54,3 +54,9 @@ jobs:
           else
             echo "Cookie unchanged, skipping release"
           fi
+
+      - name: Update README Releases section
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ./sync.sh update-readme-only

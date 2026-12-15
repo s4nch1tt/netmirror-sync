@@ -258,17 +258,22 @@ EOF
 }
 
 main(){
+  # Handle update-readme-only mode (called from workflow after release creation)
+  if [ "$1" = "update-readme-only" ]; then
+    update_readme
+    git add README.md 2>/dev/null || true
+    if ! git diff --cached --quiet 2>/dev/null; then
+      git commit -m "docs: update README releases section" 2>/dev/null || true
+      git push 2>/dev/null || true
+    fi
+    return 0
+  fi
+
   log "sync starting domain=$DOMAIN"
 
   # Check if existing cookie is still valid
   if check_existing_cookie; then
     log "cookie is still valid, skipping sync"
-    update_readme
-    git add README.md 2>/dev/null || true
-    if ! git diff --cached --quiet 2>/dev/null; then
-      git commit -m "docs: update cookie status in README" 2>/dev/null || true
-      git push 2>/dev/null || true
-    fi
     return 0
   fi
 
@@ -284,12 +289,6 @@ main(){
       # Check if there are changes to commit
       if git diff --cached --quiet; then
         log "no changes to commit, cookie already up to date"
-        update_readme
-        git add README.md 2>/dev/null || true
-        if ! git diff --cached --quiet 2>/dev/null; then
-          git commit -m "docs: update cookie status in README" 2>/dev/null || true
-          git push 2>/dev/null || true
-        fi
         return 0
       fi
 
@@ -301,13 +300,6 @@ main(){
       if ! git push; then
         err "git push failed - cookie not persisted!"
         return 1
-      fi
-
-      update_readme
-      git add README.md 2>/dev/null || true
-      if ! git diff --cached --quiet 2>/dev/null; then
-        git commit -m "docs: update cookie status in README" 2>&1 || true
-        git push 2>&1 || true
       fi
 
       log "sync complete - cookie saved and pushed"
