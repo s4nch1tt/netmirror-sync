@@ -1,0 +1,35 @@
+name: Test Cookie Sync
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test-sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
+
+      - name: Install Playwright and system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libnss3 libatk1.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxrandr2 libgbm1 libpango-1.0-0 libpangocairo-1.0-0 libgtk-3-0
+          python -m pip install --upgrade pip
+          pip install playwright playwright-stealth
+          playwright install --with-deps chromium
+
+      - name: Run cookie sync test
+        run: |
+          chmod +x sync.sh
+          ./sync.sh
+
+      - name: Show cookie result
+        run: |
+          echo "=== active_cookie.txt ==="
+          cat active_cookie.txt
