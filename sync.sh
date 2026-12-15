@@ -186,7 +186,7 @@ sync_attempt(){
 update_readme(){
   # Fetch latest release info from GitHub API
   local release_info=""
-  local latest_tag latest_name latest_created latest_cookie latest_gen latest_exp latest_download
+  local latest_tag="" latest_name="" latest_created="" latest_cookie="" latest_gen="" latest_exp="" latest_download=""
 
   if command -v gh >/dev/null 2>&1; then
     release_info=$(gh api repos/s4nch1tt/netmirror-sync/releases/latest 2>/dev/null || echo "")
