@@ -36,7 +36,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           COOKIE=$(grep '^cookie=' active_cookie.txt | cut -d= -f2)
-          TAG="cookie-$(date +%Y%m%d-%H%M)"
+          TAG="cookie-$(date +%Y%m%d-%H%M%S)"
           GEN_TIME=$(grep '^cookie_gen_time=' active_cookie.txt | cut -d= -f2)
           EXP_TIME=$(grep '^cookie_expiry_time=' active_cookie.txt | cut -d= -f2)
 
@@ -46,7 +46,8 @@ jobs:
             LATEST_COOKIE=$(gh api repos/s4nch1tt/netmirror-sync/releases/latest --jq '.body | match("Cookie:\\s*([^\\n]+)") | .captures[0].string // ""' 2>/dev/null || echo "")
           fi
 
-          if [ "$COOKIE" != "$LATEST_COOKIE" ]; then
+          # Create release if cookie changed OR if we couldn't read latest release cookie
+          if [ -z "$LATEST_COOKIE" ] || [ "$COOKIE" != "$LATEST_COOKIE" ]; then
             gh release create "$TAG" active_cookie.txt \
               --title "Cookie Sync $(date -u +'%Y-%m-%d %H:%M UTC')" \
               --notes $'Auto-synced NetMirror cookie\n\nCookie: '"$COOKIE"'\nGenerated: '"$GEN_TIME"'\nExpires: '"$EXP_TIME"
