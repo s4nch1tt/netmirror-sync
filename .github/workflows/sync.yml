@@ -44,7 +44,7 @@ jobs:
             EXP_TIME=$(grep '^cookie_expiry_time=' active_cookie.txt | cut -d= -f2)
             gh release create "$TAG" active_cookie.txt \
               --title "Cookie Sync $(date -u +'%Y-%m-%d %H:%M UTC')" \
-              --notes "Auto-synced NetMirror cookie\n\nCookie: $COOKIE\nGenerated: $GEN_TIME\nExpires: $EXP_TIME"
+              --notes $'Auto-synced NetMirror cookie\n\nCookie: '"$COOKIE"'\nGenerated: '"$GEN_TIME"'\nExpires: '"$EXP_TIME"
           else
             echo "Cookie unchanged, skipping release"
           fi
