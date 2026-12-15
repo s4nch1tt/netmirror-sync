@@ -205,11 +205,15 @@ import sys, json, re
 try:
     data = json.load(sys.stdin)
     body = data.get('body', '')
-    # Extract cookie, generated, expires from notes
-    cookie = re.search(r'Cookie:\s*([^\n]+)', body)
-    gen = re.search(r'Generated:\s*([^\n]+)', body)
-    exp = re.search(r'Expires:\s*([^\n]+)', body)
-    print(f'{cookie.group(1) if cookie else \"N/A\"}|{gen.group(1) if gen else \"N/A\"}|{exp.group(1) if exp else \"N/A\"}')
+    # Normalize: replace literal \\\\n with actual newlines
+    body = body.replace('\\\\\\\\n', '\n')
+    cookie = re.search(r'Cookie:\\s*([^\\n]+)', body)
+    gen = re.search(r'Generated:\\s*([^\\n]+)', body)
+    exp = re.search(r'Expires:\\s*([^\\n]+)', body)
+    c = cookie.group(1).strip() if cookie else 'N/A'
+    g = gen.group(1).strip() if gen else 'N/A'
+    e = exp.group(1).strip() if exp else 'N/A'
+    print(f'{c}|{g}|{e}')
 except:
     print('N/A|N/A|N/A')
 " 2>/dev/null)
