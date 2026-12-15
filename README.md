@@ -21,7 +21,7 @@
 - [▶️ Run Locally](#-run-locally)
 - [🍪 Cookie Refresh Logic](#-cookie-refresh-logic)
 - [🔧 Troubleshooting](#-troubleshooting)
-- [📊 Current Cookie](#-current-cookie)
+- [📊 Current Cookie Status](#-current-cookie-status)
 
 ---
 
@@ -168,14 +168,21 @@ cookie_expiry_time=2026-12-15T16:51:01Z
 
 ---
 
-## 📊 Current Cookie
+<!-- COOKIE_STATUS_START -->
+## 📊 Current Cookie Status
+
+> 🔄 **Auto-updates every 30 minutes** when the sync workflow runs
 
 | Field | Value |
 |-------|-------|
-| 🆔 Generated | `2026-12-15T12:51:01Z` |
-| ⏰ Expires | `2026-12-15T16:51:01Z` |
-| ⏳ Time Remaining | ~4 hours |
-| ✅ Status | Valid |
+| 🕒 Last Sync (IST) | Updating... |
+| 🍪 Cookie Generated (IST) | Updating... |
+| ⏰ Cookie Expires (IST) | Updating... |
+| 🔄 Next Auto-Refresh (IST) | Updating... |
+| ⏳ Time Remaining | Updating... |
+| ✅ Status | Updating... |
+
+<!-- COOKIE_STATUS_END -->
 
 ---
 

@@ -183,12 +183,82 @@ sync_attempt(){
   return 0
 }
 
+update_readme(){
+  if [ ! -f "$COOKIE_FILE" ]; then
+    return 0
+  fi
+
+  local gen_time_utc
+  gen_time_utc=$(grep '^cookie_gen_time=' "$COOKIE_FILE" 2>/dev/null | cut -d= -f2)
+  local exp_time_utc
+  exp_time_utc=$(grep '^cookie_expiry_time=' "$COOKIE_FILE" 2>/dev/null | cut -d= -f2)
+
+  if [ -z "$gen_time_utc" ] || [ -z "$exp_time_utc" ]; then
+    return 0
+  fi
+
+  local gen_time_ist exp_time_ist now_ist
+  gen_time_ist=$(TZ='Asia/Kolkata' date -d "$gen_time_utc" +'%Y-%m-%d %H:%M:%S IST')
+  exp_time_ist=$(TZ='Asia/Kolkata' date -d "$exp_time_utc" +'%Y-%m-%d %H:%M:%S IST')
+  now_ist=$(TZ='Asia/Kolkata' date +'%Y-%m-%d %H:%M:%S IST')
+
+  # Next auto-refresh time = expiry - 30 minutes
+  local exp_epoch refresh_epoch refresh_time_ist
+  exp_epoch=$(date -d "$exp_time_utc" +%s 2>/dev/null || echo 0)
+  refresh_epoch=$((exp_epoch - 1800))
+  refresh_time_ist=$(TZ='Asia/Kolkata' date -d "@$refresh_epoch" +'%Y-%m-%d %H:%M:%S IST' 2>/dev/null)
+
+  # Time remaining
+  local now_epoch remaining remaining_min
+  now_epoch=$(date -u +%s)
+  remaining=$((exp_epoch - now_epoch))
+  remaining_min=$((remaining / 60))
+
+  # Status
+  local status="Valid"
+  if [ "$remaining" -le 0 ]; then
+    status="Expired"
+  elif [ "$remaining" -le 1800 ]; then
+    status="Expiring Soon"
+  fi
+
+  # Build README section
+  cat > /tmp/cookie_status.txt << EOF
+## 📊 Current Cookie Status
+
+| Field | Value |
+|-------|-------|
+| 🕒 Last Sync (IST) | $now_ist |
+| 🍪 Cookie Generated (IST) | $gen_time_ist |
+| ⏰ Cookie Expires (IST) | $exp_time_ist |
+| 🔄 Next Auto-Refresh (IST) | $refresh_time_ist |
+| ⏳ Time Remaining | ~$remaining_min minutes |
+| ✅ Status | $status |
+
+EOF
+
+  # Replace section between markers in README.md
+  if grep -q "<!-- COOKIE_STATUS_START -->" README.md 2>/dev/null; then
+    awk '
+    /<!-- COOKIE_STATUS_START -->/ { print; system("cat /tmp/cookie_status.txt"); skip=1; next }
+    /<!-- COOKIE_STATUS_END -->/ { skip=0; print; next }
+    skip==0 { print }
+    ' README.md > /tmp/README_new.md && mv /tmp/README_new.md README.md
+  fi
+}
+
 main(){
   log "sync starting domain=$DOMAIN"
 
   # Check if existing cookie is still valid
   if check_existing_cookie; then
     log "cookie is still valid, skipping sync"
+    update_readme
+    git add README.md 2>/dev/null || true
+    if ! git diff --cached --quiet 2>/dev/null; then
+      git commit -m "docs: update cookie status in README" 2>/dev/null || true
+      git push 2>/dev/null || true
+    fi
     return 0
   fi
 
@@ -204,6 +274,12 @@ main(){
       # Check if there are changes to commit
       if git diff --cached --quiet; then
         log "no changes to commit, cookie already up to date"
+        update_readme
+        git add README.md 2>/dev/null || true
+        if ! git diff --cached --quiet 2>/dev/null; then
+          git commit -m "docs: update cookie status in README" 2>/dev/null || true
+          git push 2>/dev/null || true
+        fi
         return 0
       fi
 
@@ -215,6 +291,13 @@ main(){
       if ! git push; then
         err "git push failed - cookie not persisted!"
         return 1
+      fi
+
+      update_readme
+      git add README.md 2>/dev/null || true
+      if ! git diff --cached --quiet 2>/dev/null; then
+        git commit -m "docs: update cookie status in README" 2>&1 || true
+        git push 2>&1 || true
       fi
 
       log "sync complete - cookie saved and pushed"
