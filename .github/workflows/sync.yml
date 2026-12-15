@@ -61,6 +61,6 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git fetch --tags 2>/dev/null || true
-          TAG=$(git tag --list 'cookie-*' | sort -r | head -1)
+          TAG=$(gh api repos/s4nch1tt/netmirror-sync/releases/latest --jq '.tag_name' -r 2>/dev/null || git tag --list 'cookie-*' | sort -r | head -1 || echo "N/A")
           DOWNLOAD="https://github.com/s4nch1tt/netmirror-sync/releases/download/${TAG}/active_cookie.txt"
           python3 update_readme.py "$TAG" "$DOWNLOAD"
