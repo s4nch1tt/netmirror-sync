@@ -59,4 +59,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          ./sync.sh update-readme-only
+          TAG=$(gh api repos/s4nch1tt/netmirror-sync/releases/latest --jq '.tag_name' -r 2>/dev/null || echo "N/A")
+          DOWNLOAD=$(gh api repos/s4nch1tt/netmirror-sync/releases/latest --jq '.assets[0].browser_download_url' -r 2>/dev/null || echo "#")
+          python3 update_readme.py "$TAG" "$DOWNLOAD"

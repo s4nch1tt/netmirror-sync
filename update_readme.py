@@ -1,15 +1,11 @@
 #!/usr/bin/env python3
 """Update README.md Releases section with latest GitHub release data."""
-import subprocess, json, re, os
+import subprocess, json, re, os, sys
 from datetime import datetime, timezone, timedelta
 
-def run(cmd):
-    r = subprocess.run(cmd, capture_output=True, text=True)
-    return r.stdout.strip()
-
-# Get latest release tag and download URL from API
-tag = run(['gh', 'api', 'repos/s4nch1tt/netmirror-sync/releases/latest', '--jq', '.tag_name', '-r']) or 'N/A'
-download = run(['gh', 'api', 'repos/s4nch1tt/netmirror-sync/releases/latest', '--jq', '.assets[0].browser_download_url', '-r']) or '#'
+# Accept tag and download URL as command-line arguments
+tag = sys.argv[1] if len(sys.argv) > 1 else 'N/A'
+download = sys.argv[2] if len(sys.argv) > 2 else '#'
 
 # Read cookie info from active_cookie.txt
 cookie_val = 'N/A'
@@ -20,11 +16,11 @@ if os.path.exists('active_cookie.txt'):
         for line in f:
             line = line.strip()
             if line.startswith('cookie='):
-                cookie_val = line.split('=', 1)[1]
+                cookie_val = line[len('cookie='):]
             elif line.startswith('cookie_gen_time='):
-                gen_val = line.split('=', 1)[1]
+                gen_val = line[len('cookie_gen_time='):]
             elif line.startswith('cookie_expiry_time='):
-                exp_val = line.split('=', 1)[1]
+                exp_val = line[len('cookie_expiry_time='):]
 
 # Convert times to IST
 ist = timezone(timedelta(hours=5, minutes=30))

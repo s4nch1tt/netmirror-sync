@@ -192,7 +192,7 @@ update_readme(){
 main(){
   # Handle update-readme-only mode (called from workflow after release creation)
   if [ "${1:-}" = "update-readme-only" ]; then
-    update_readme
+    python3 update_readme.py "${2:-N/A}" "${3:-#}"
     git add README.md 2>/dev/null || true
     if ! git diff --cached --quiet 2>/dev/null; then
       git commit -m "docs: update README releases section" 2>/dev/null || true
