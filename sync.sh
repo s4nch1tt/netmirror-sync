@@ -184,75 +184,8 @@ sync_attempt(){
 }
 
 update_readme(){
-  # Fetch latest release info from GitHub API
-  local release_info=""
-  local latest_tag="" latest_name="" latest_created="" latest_cookie="" latest_gen="" latest_exp="" latest_download=""
-
-  if command -v gh >/dev/null 2>&1; then
-    release_info=$(gh api repos/s4nch1tt/netmirror-sync/releases/latest 2>/dev/null || echo "")
-  fi
-
-  if [ -n "$release_info" ]; then
-    latest_tag=$(echo "$release_info" | grep '"tag_name"' | head -1 | sed -E 's/.*"tag_name": *"?([^,"]*)"?.*/\1/')
-    latest_name=$(echo "$release_info" | grep '"name"' | head -1 | sed -E 's/.*"name": *"?([^,"]*)"?.*/\1/')
-    latest_created=$(echo "$release_info" | grep '"published_at"' | head -1 | sed -E 's/.*"published_at": *"?([^,"]*)"?.*/\1/')
-    latest_download=$(echo "$release_info" | grep '"browser_download_url"' | head -1 | sed -E 's/.*"browser_download_url": *"?([^,"]*)"?.*/\1/')
-
-    # Extract cookie info from release notes body using gh --jq
-    LATEST_COOKIE=""
-    LATEST_GEN=""
-    LATEST_EXP=""
-    if command -v gh >/dev/null 2>&1; then
-      BODY=$(gh api repos/s4nch1tt/netmirror-sync/releases/latest --jq '.body' -r 2>/dev/null || echo "")
-      if [ -n "$BODY" ]; then
-        # Replace literal \n with actual newlines
-        BODY=$(echo "$BODY" | sed 's/\\n/\n/g')
-        LATEST_COOKIE=$(echo "$BODY" | grep '^Cookie:' | sed 's/^Cookie:\s*//' | tr -d '\r' || echo "N/A")
-        LATEST_GEN=$(echo "$BODY" | grep '^Generated:' | sed 's/^Generated:\s*//' | tr -d '\r' || echo "N/A")
-        LATEST_EXP=$(echo "$BODY" | grep '^Expires:' | sed 's/^Expires:\s*//' | tr -d '\r' || echo "N/A")
-      fi
-    fi
-
-    latest_cookie="$LATEST_COOKIE"
-    latest_gen="$LATEST_GEN"
-    latest_exp="$LATEST_EXP"
-  fi
-
-  # Convert times to IST
-  local gen_time_ist="N/A" exp_time_ist="N/A" created_ist="N/A"
-  if [ "$latest_gen" != "N/A" ] && [ -n "$latest_gen" ]; then
-    gen_time_ist=$(TZ='Asia/Kolkata' date -d "$latest_gen" +'%Y-%m-%d %H:%M:%S IST' 2>/dev/null || echo "N/A")
-  fi
-  if [ "$latest_exp" != "N/A" ] && [ -n "$latest_exp" ]; then
-    exp_time_ist=$(TZ='Asia/Kolkata' date -d "$latest_exp" +'%Y-%m-%d %H:%M:%S IST' 2>/dev/null || echo "N/A")
-  fi
-  if [ -n "$latest_created" ]; then
-    created_ist=$(TZ='Asia/Kolkata' date -d "$latest_created" +'%Y-%m-%d %H:%M:%S IST' 2>/dev/null || echo "N/A")
-  fi
-
-  # Build Releases section
-  cat > /tmp/release_status.txt << EOF
-## 🚀 Latest Releases
-
-> 📦 Auto-updated when a new cookie is synced
-
-| Release | Tag | Cookie | Generated (IST) | Expires (IST) | Download |
-|---------|-----|--------|-----------------|---------------|----------|
-| Latest | ${latest_tag:-N/A} | \`${latest_cookie:-N/A}\` | ${gen_time_ist} | ${exp_time_ist} | [Download](${latest_download:-#}) |
-
-[View All Releases](https://github.com/s4nch1tt/netmirror-sync/releases)
-
----
-
-EOF
-
-  # Replace section between markers in README.md
-  if grep -q "<!-- RELEASES_START -->" README.md 2>/dev/null; then
-    awk '
-    /<!-- RELEASES_START -->/ { print; system("cat /tmp/release_status.txt"); skip=1; next }
-    /<!-- RELEASES_END -->/ { skip=0; print; next }
-    skip==0 { print }
-    ' README.md > /tmp/README_new.md && mv /tmp/README_new.md README.md
+  if [ -f update_readme.py ]; then
+    python3 update_readme.py
   fi
 }
 
