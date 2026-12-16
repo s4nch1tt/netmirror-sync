@@ -48,17 +48,16 @@ jobs:
 
           # Create release if cookie changed OR if we couldn't read latest release cookie
           if [ -z "$LATEST_COOKIE" ] || [ "$COOKIE" != "$LATEST_COOKIE" ]; then
-            NOTES=$(cat <<EOF
+            cat > /tmp/release_notes.txt <<EOF
 Auto-synced NetMirror cookie
 
 Cookie: $COOKIE
 Generated: $GEN_TIME
 Expires: $EXP_TIME
 EOF
-)
             gh release create "$TAG" active_cookie.txt \
               --title "Cookie Sync $(date -u +'%Y-%m-%d %H:%M UTC')" \
-              --notes "$NOTES"
+              --notes-file /tmp/release_notes.txt
             echo "Release created: $TAG"
           else
             echo "Cookie unchanged, skipping release"
