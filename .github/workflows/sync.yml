@@ -56,9 +56,14 @@ exp = sys.argv[3]
 with open('/tmp/release_notes.txt', 'w') as f:
     f.write('Auto-synced NetMirror cookie\n\nCookie: ' + cookie + '\nGenerated: ' + gen + '\nExpires: ' + exp + '\n')
 " "$COOKIE" "$GEN_TIME" "$EXP_TIME"
-            gh release create "$TAG" active_cookie.txt \
-              --title "Cookie Sync $(date -u +'%Y-%m-%d %H:%M UTC')" \
-              --notes-file /tmp/release_notes.txt
+            curl -s -X POST "https://api.github.com/repos/s4nch1tt/netmirror-sync/releases" \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              -F tag_name="$TAG" \
+              -F name="Cookie Sync $(date -u +'%Y-%m-%d %H:%M UTC')" \
+              -F body=@/tmp/release_notes.txt \
+              -F "files[active_cookie.txt]=@active_cookie.txt" \
+              -o /tmp/release_response.json
             echo "Release created: $TAG"
           else
             echo "Cookie unchanged, skipping release"
