@@ -32,7 +32,6 @@
 | 🔄 **Auto Refresh** | Cookie refreshes every 30 minutes via cron-job.org |
 | 🎭 **Stealth Browser** | Playwright + stealth mode bypasses Cloudflare bot detection |
 | ✅ **Live Validation** | Cookie validated against net89.cc before saving |
-| 🚀 **GitHub Release** | Auto-creates release with `active_cookie.txt` as downloadable asset |
 | ⏰ **Smart Timing** | Only refreshes when ≤30 minutes remain before expiry |
 | 🔒 **Secure** | Uses GitHub PAT with `workflow` scope for API triggers |
 
@@ -54,9 +53,8 @@
                                                        │
                                                        ▼
                                               ┌─────────────────┐
-                                              │ GitHub Release  │
-                                              │ + active_cookie │
-                                              │ .txt asset      │
+                                              │ Cookie saved    │
+                                              │   to disk       │
                                               └─────────────────┘
 ```
 
@@ -69,7 +67,7 @@
 5. Registers click and polls `verify2.php` until `All Done`
 6. Extracts `t_hash_t` cookie and validates it live against net89.cc
 7. Saves to `active_cookie.txt`, commits, pushes to `main`
-8. Creates GitHub Release with `active_cookie.txt` as downloadable asset
+8. Saves cookie to `active_cookie.txt`, commits, pushes to `main`
 
 ---
 
@@ -176,7 +174,6 @@ cookie_expiry_time=2026-12-15T16:51:01Z
 |-------|----------|
 | `ERROR: no addhash found` | net89.cc may be blocking runner IP — Playwright stealth mode enabled |
 | Cookie not refreshing | Check cron-job.org is sending POST to workflow_dispatch API |
-| GitHub Release not created | Verify `GH_TOKEN` secret is set in repository settings |
 | Workflow fails | Check Actions tab logs; ensure `sync.yml` is on `main` branch |
 
 ### Manual Trigger
