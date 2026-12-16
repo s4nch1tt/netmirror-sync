@@ -35,29 +35,35 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          COOKIE=$(sed -n 's/^cookie=//p' active_cookie.txt)
+          # Extract cookie from active_cookie.txt using first-equals-preserving split
+          COOKIE="$(sed -n 's/^cookie=//p' active_cookie.txt | head -n 1)"
           TAG="cookie-$(date +%Y%m%d-%H%M%S)"
-          GEN_TIME=$(sed -n 's/^cookie_gen_time=//p' active_cookie.txt)
-          EXP_TIME=$(sed -n 's/^cookie_expiry_time=//p' active_cookie.txt)
+          GEN_TIME="$(sed -n 's/^cookie_gen_time=//p' active_cookie.txt | head -n 1)"
+          EXP_TIME="$(sed -n 's/^cookie_expiry_time=//p' active_cookie.txt | head -n 1)"
 
-          # Compare current cookie with latest release cookie via GitHub API
+          # Validate that required values exist
+          if [ -z "$COOKIE" ]; then
+            echo "ERROR: Could not extract cookie value from active_cookie.txt" >&2
+            exit 1
+          fi
+
+          # Fetch latest release and download its active_cookie.txt asset for comparison
           LATEST_COOKIE=""
           if command -v gh >/dev/null 2>&1; then
-            LATEST_COOKIE=$(gh api repos/s4nch1tt/netmirror-sync/releases/latest --jq '.body | match("Cookie:\\s*([^\\n]+)") | .captures[0].string // ""' 2>/dev/null || echo "")
+            LATEST_TAG=$(gh api repos/s4nch1tt/netmirror-sync/releases --jq '[.[] | .tag_name] | sort | reverse | .[0]' 2>/dev/null || echo "")
+            if [ -n "$LATEST_TAG" ]; then
+              gh api repos/s4nch1tt/netmirror-sync/releases/tags/"$LATEST_TAG" --jq '.assets[] | select(.name=="active_cookie.txt") | .url' 2>/dev/null | \
+                xargs -I{} gh api {} --jq '.url' 2>/dev/null | \
+                xargs -I{} curl -sL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" {} 2>/dev/null | \
+                sed -n 's/^cookie=//p' | head -n 1 > /tmp/latest_cookie.txt || true
+              LATEST_COOKIE=$(cat /tmp/latest_cookie.txt 2>/dev/null || echo "")
+              rm -f /tmp/latest_cookie.txt
+            fi
           fi
 
           # Create release if cookie changed OR if we couldn't read latest release cookie
           if [ -z "$LATEST_COOKIE" ] || [ "$COOKIE" != "$LATEST_COOKIE" ]; then
-            cat > /tmp/release_notes.txt <<NOTES_EOF
-Auto-synced NetMirror cookie
-
-Cookie: $COOKIE
-Generated: $GEN_TIME
-Expires: $EXP_TIME
-NOTES_EOF
-            gh release create "$TAG" active_cookie.txt \
-              --title "Cookie Sync $(date -u +'%Y-%m-%d %H:%M UTC')" \
-              --notes-file /tmp/release_notes.txt
+            python3 create_release.py "$COOKIE" "$GEN_TIME" "$EXP_TIME" "$TAG" "Cookie Sync $(date -u +'%Y-%m-%d %H:%M UTC')" "$GH_TOKEN"
             echo "Release created: $TAG"
           else
             echo "Cookie unchanged, skipping release"
@@ -75,6 +81,6 @@ NOTES_EOF
           git config user.email "github-actions[bot]@users.noreply.github.com" 2>/dev/null || true
           git add README.md
           if ! git diff --cached --quiet; then
-            git commit -m "docs: update README releases section" 2>/dev/null || true
-            git push 2>/dev/null || true
+            git commit -m "docs: update README releases section" || exit 1
+            git push || exit 1
           fi
