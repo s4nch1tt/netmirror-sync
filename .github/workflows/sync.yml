@@ -48,13 +48,14 @@ jobs:
 
           # Create release if cookie changed OR if we couldn't read latest release cookie
           if [ -z "$LATEST_COOKIE" ] || [ "$COOKIE" != "$LATEST_COOKIE" ]; then
-            cat > /tmp/release_notes.txt <<EOF
-Auto-synced NetMirror cookie
-
-Cookie: $COOKIE
-Generated: $GEN_TIME
-Expires: $EXP_TIME
-EOF
+            python3 -c "
+import sys
+cookie = sys.argv[1]
+gen = sys.argv[2]
+exp = sys.argv[3]
+with open('/tmp/release_notes.txt', 'w') as f:
+    f.write('Auto-synced NetMirror cookie\n\nCookie: ' + cookie + '\nGenerated: ' + gen + '\nExpires: ' + exp + '\n')
+" "$COOKIE" "$GEN_TIME" "$EXP_TIME"
             gh release create "$TAG" active_cookie.txt \
               --title "Cookie Sync $(date -u +'%Y-%m-%d %H:%M UTC')" \
               --notes-file /tmp/release_notes.txt
