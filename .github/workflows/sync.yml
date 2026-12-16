@@ -35,10 +35,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          COOKIE=$(grep '^cookie=' active_cookie.txt | cut -d= -f2)
+          COOKIE=$(sed -n 's/^cookie=//p' active_cookie.txt)
           TAG="cookie-$(date +%Y%m%d-%H%M%S)"
-          GEN_TIME=$(grep '^cookie_gen_time=' active_cookie.txt | cut -d= -f2)
-          EXP_TIME=$(grep '^cookie_expiry_time=' active_cookie.txt | cut -d= -f2)
+          GEN_TIME=$(sed -n 's/^cookie_gen_time=//p' active_cookie.txt)
+          EXP_TIME=$(sed -n 's/^cookie_expiry_time=//p' active_cookie.txt)
 
           # Compare current cookie with latest release cookie via GitHub API
           LATEST_COOKIE=""
@@ -48,22 +48,16 @@ jobs:
 
           # Create release if cookie changed OR if we couldn't read latest release cookie
           if [ -z "$LATEST_COOKIE" ] || [ "$COOKIE" != "$LATEST_COOKIE" ]; then
-            python3 -c "
-import sys
-cookie = sys.argv[1]
-gen = sys.argv[2]
-exp = sys.argv[3]
-with open('/tmp/release_notes.txt', 'w') as f:
-    f.write('Auto-synced NetMirror cookie\n\nCookie: ' + cookie + '\nGenerated: ' + gen + '\nExpires: ' + exp + '\n')
-" "$COOKIE" "$GEN_TIME" "$EXP_TIME"
-            curl -s -X POST "https://api.github.com/repos/s4nch1tt/netmirror-sync/releases" \
-              -H "Authorization: Bearer $GH_TOKEN" \
-              -H "Accept: application/vnd.github+json" \
-              -F tag_name="$TAG" \
-              -F name="Cookie Sync $(date -u +'%Y-%m-%d %H:%M UTC')" \
-              -F body=@/tmp/release_notes.txt \
-              -F "files[active_cookie.txt]=@active_cookie.txt" \
-              -o /tmp/release_response.json
+            cat > /tmp/release_notes.txt <<NOTES_EOF
+Auto-synced NetMirror cookie
+
+Cookie: $COOKIE
+Generated: $GEN_TIME
+Expires: $EXP_TIME
+NOTES_EOF
+            gh release create "$TAG" active_cookie.txt \
+              --title "Cookie Sync $(date -u +'%Y-%m-%d %H:%M UTC')" \
+              --notes-file /tmp/release_notes.txt
             echo "Release created: $TAG"
           else
             echo "Cookie unchanged, skipping release"
