@@ -235,6 +235,18 @@ main(){
       fi
 
       log "sync complete - cookie saved and pushed"
+
+      # Create GitHub Release with the new cookie (only when a new cookie was synced)
+      if [ -n "${GH_TOKEN:-}" ] && [ -f create_release.py ]; then
+        TAG="cookie-$(date +%Y%m%d-%H%M%S)"
+        COOKIE_VAL="$(sed -n 's/^cookie=//p' "$COOKIE_FILE" | head -n 1)"
+        GEN_TIME="$(sed -n 's/^cookie_gen_time=//p' "$COOKIE_FILE" | head -n 1)"
+        EXP_TIME="$(sed -n 's/^cookie_expiry_time=//p' "$COOKIE_FILE" | head -n 1)"
+        python3 create_release.py "$COOKIE_VAL" "$GEN_TIME" "$EXP_TIME" "$TAG" "Cookie Sync $(date -u +'%Y-%m-%d %H:%M UTC')" "$GH_TOKEN" || {
+          err "release creation failed (non-fatal); cookie is synced"
+        }
+      fi
+
       return 0
     fi
     err "attempt $attempt failed"
