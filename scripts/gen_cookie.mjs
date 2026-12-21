@@ -16,7 +16,7 @@
  *   Extract t_hash_t from the Set-Cookie response header.
  *
  * Cache / expiry:
- *   Reuses active_cookie.txt while > 30 minutes remain before expiry;
+ *   Reuses active_cookie.txt while > 60 minutes remain before expiry;
  *   otherwise fetches a fresh t_hash_t and rewrites active_cookie.txt.
  *
  * CLI:
@@ -30,7 +30,7 @@ import http from "http";
 const BASES = ["https://net89.cc", "https://net52.cc"];
 const VERIFY_PATH = "/verify.php";
 const COOKIE_FILE = "active_cookie.txt";
-const REFRESH_MINUTES = 30; // refresh when <= 30 min remain before expiry
+const REFRESH_MINUTES = 60; // refresh when <= 60 min remain before expiry
 const COOKIE_TTL_HOURS = 4; // issued cookie lifetime (best-effort)
 
 const UA =
