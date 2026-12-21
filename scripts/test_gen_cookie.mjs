@@ -67,7 +67,7 @@ const ok = (name) => {
   const tHashT = await ensureCookie();
   assert.ok(tHashT, "obtained a t_hash_t from a verify base");
   assert.ok(
-    /^[0-9a-f]{32}::[0-9a-f]{32}::\d+::\w+::\d+$/.test(tHashT),
+    /^[0-9a-f]{32}::[0-9a-f]{32}::\d+::[a-z]+::[a-z0-9]+$/.test(tHashT),
     `t_hash_t matches expected format (got: ${tHashT})`
   );
   ok("generator obtains t_hash_t from a verify base (net89.cc -> net52.cc fallback)");
