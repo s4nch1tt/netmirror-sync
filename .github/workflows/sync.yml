@@ -18,13 +18,10 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
 
-      - name: Install Playwright and system deps
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libnss3 libatk1.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxrandr2 libgbm1 libpango-1.0-0 libpangocairo-1.0-0 libgtk-3-0
-          python -m pip install --upgrade pip
-          pip install playwright playwright-stealth
-          playwright install --with-deps chromium
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
 
       - name: Run cookie sync
         env:
@@ -32,4 +29,3 @@ jobs:
         run: |
           chmod +x sync.sh
           ./sync.sh
-
