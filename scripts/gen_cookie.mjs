@@ -36,8 +36,15 @@ const COOKIE_TTL_HOURS = 4; // issued cookie lifetime (best-effort)
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 
-const log = (m) => console.log(`[${new Date().toISOString()}] ${m}`);
-const err = (m) => console.error(`[${new Date().toISOString()}] ERROR: ${m}`);
+const log = (m) => {
+  const line = `[${new Date().toISOString()}] ${m}`;
+  console.log(line);
+  console.error(line); // stderr is reliably captured by GitHub Actions
+};
+const err = (m) => {
+  const line = `[${new Date().toISOString()}] ERROR: ${m}`;
+  console.error(line);
+};
 
 function iso(d = new Date()) {
   return d.toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -238,6 +245,7 @@ function startServer() {
 
 async function main() {
   const serve = process.argv.includes("--serve");
+  console.error("[GEN_COOKIE] main() started, serve=" + serve);
   if (serve) {
     startServer();
     return;
