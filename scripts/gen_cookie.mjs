@@ -247,17 +247,15 @@ async function main() {
   const serve = process.argv.includes("--serve");
   console.error("[GEN_COOKIE] main() started, serve=" + serve);
   if (serve) {
-    startServer();
+    await startServer();
     return;
   }
   await ensureCookie();
 }
 
-if (import.meta.main) {
-  main().catch((e) => {
-    err(e.message);
-    process.exit(1);
-  });
-}
+main().catch((e) => {
+  err(e.message);
+  process.exit(1);
+});
 
 export { generateCookie, followRedirects, readCookieFile, isCookieValid, writeCookieFile, ensureCookie, parseSetCookieTHashT };
